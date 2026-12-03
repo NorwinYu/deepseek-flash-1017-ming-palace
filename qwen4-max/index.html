@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>奉天殿 · 明宫三维营造</title>
+<style>
+  :root{
+    --ink:#171009;
+    --lacquer:#7e2a1d;
+    --lacquer-hi:#a63a2b;
+    --gold:#d9a441;
+    --gold-hi:#ffd873;
+    --paper:#f3e9d2;
+    --jade:#2e6e5e;
+    --azure:#2b4a7a;
+    --panel:#1d130cf0;
+    --line:#d9a44140;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0a12}
+  body{font-family:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;color:var(--paper)}
+  #stage{position:fixed;inset:0}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #gl.dragging{cursor:grabbing}
+
+  /* ---------- 顶栏 ---------- */
+  #topbar{
+    position:fixed;top:0;left:0;right:0;z-index:20;
+    display:flex;align-items:flex-start;justify-content:space-between;
+    padding:18px 22px 30px;pointer-events:none;
+    background:linear-gradient(180deg,#0d0806d9 0%,#0d080666 55%,transparent 100%);
+  }
+  .brand{display:flex;gap:14px;align-items:center;pointer-events:auto}
+  .seal{
+    width:52px;height:52px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,#b5442f,#7e2a1d);
+    border:1px solid #ffd87366;border-radius:6px;
+    box-shadow:0 4px 18px #b5442f55, inset 0 0 12px #00000066;
+    font-size:30px;color:var(--gold-hi);font-weight:700;
+    text-shadow:0 1px 2px #000a;
+  }
+  .brand h1{font-size:30px;letter-spacing:10px;font-weight:700;color:var(--paper);
+    text-shadow:0 2px 14px #000c;line-height:1.1}
+  .brand p{font-size:12px;letter-spacing:4px;color:var(--gold);margin-top:5px;opacity:.9}
+  .top-actions{display:flex;gap:10px;pointer-events:auto}
+  .chip{
+    font-family:inherit;font-size:13px;letter-spacing:2px;color:var(--gold-hi);
+    background:#1d130cd9;border:1px solid var(--line);border-radius:4px;
+    padding:9px 14px;cursor:pointer;transition:all .2s;
+    display:flex;align-items:center;gap:8px;
+  }
+  .chip:hover{border-color:var(--gold);background:#2a1a10;box-shadow:0 0 14px #d9a44133}
+  .chip .dot{width:8px;height:8px;border-radius:50%;background:#5a4a30;transition:all .2s}
+  .chip.on .dot{background:var(--gold-hi);box-shadow:0 0 8px var(--gold-hi)}
+
+  /* ---------- 控制面板 ---------- */
+  #panel{
+    position:fixed;top:96px;right:18px;bottom:64px;z-index:15;width:264px;
+    display:flex;flex-direction:column;
+    background:linear-gradient(165deg,#241610f2 0%,#150d09f2 100%);
+    border:1px solid var(--line);border-radius:8px;
+    box-shadow:0 12px 40px #000000aa, inset 0 1px 0 #ffd87322;
+    overflow:hidden;
+  }
+  #panel::before{
+    content:"";position:absolute;inset:5px;border:1px solid #d9a44122;border-radius:5px;pointer-events:none;
+  }
+  .panel-head{
+    padding:14px 18px 12px;border-bottom:1px solid #d9a44126;flex:none;
+    display:flex;align-items:baseline;justify-content:space-between;
+  }
+  .panel-head b{font-size:16px;letter-spacing:6px;color:var(--gold-hi)}
+  .panel-head span{font-size:10px;letter-spacing:2px;color:#b08d52}
+  .panel-body{flex:1;overflow-y:auto;padding:6px 18px 14px;scrollbar-width:thin;scrollbar-color:#d9a441 #150d09}
+  .panel-body::-webkit-scrollbar{width:8px}
+  .panel-body::-webkit-scrollbar-track{background:#150d09;border-left:1px solid #d9a44118}
+  .panel-body::-webkit-scrollbar-thumb{background:linear-gradient(#b08d52,#7e5a2a);border-radius:4px;border:1px solid #150d09}
+  .panel-body::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+
+  .grp{padding:12px 0 4px;border-bottom:1px dashed #d9a44120}
+  .grp:last-of-type{border-bottom:none}
+  .grp-t{font-size:11px;letter-spacing:4px;color:#b08d52;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .grp-t::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#d9a44130,transparent)}
+  .ctl{margin-bottom:12px}
+  .ctl label{display:flex;justify-content:space-between;font-size:13px;letter-spacing:2px;color:var(--paper);margin-bottom:6px}
+  .ctl label output{color:var(--gold-hi);font-size:12px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;display:block;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:4px;border-radius:2px;
+    background:linear-gradient(90deg,#7e2a1d,#d9a441);
+    box-shadow:inset 0 1px 2px #000a;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;margin-top:-5px;
+    background:linear-gradient(145deg,#ffd873,#b08d52);
+    border:1px solid #171009;transform:rotate(45deg);border-radius:2px;
+    box-shadow:0 0 8px #d9a44188;transition:box-shadow .15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 0 14px #ffd873cc}
+  input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#7e2a1d,#d9a441)}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;background:#ffd873;border:1px solid #171009;transform:rotate(45deg);border-radius:2px}
+
+  select{
+    width:100%;font-family:inherit;font-size:13px;letter-spacing:2px;color:var(--paper);
+    background:#150d09;border:1px solid #d9a44140;border-radius:4px;padding:7px 10px;cursor:pointer;outline:none;
+  }
+  select:hover{border-color:var(--gold)}
+  select option{background:#1d130c}
+
+  .switchrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .switchrow span{font-size:13px;letter-spacing:2px}
+  .sw{position:relative;width:42px;height:22px;flex:none;cursor:pointer}
+  .sw input{opacity:0;width:0;height:0;position:absolute}
+  .sw i{
+    position:absolute;inset:0;border-radius:11px;background:#2a1a12;border:1px solid #d9a44140;transition:all .2s;
+  }
+  .sw i::after{
+    content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:#8a7350;transition:all .2s;
+  }
+  .sw input:checked + i{background:linear-gradient(90deg,#7e2a1d,#a63a2b);border-color:var(--gold)}
+  .sw input:checked + i::after{left:22px;background:var(--gold-hi);box-shadow:0 0 8px #ffd873aa}
+
+  .btnrow{display:flex;gap:8px;padding-top:12px}
+  .btn{
+    flex:1;font-family:inherit;font-size:12px;letter-spacing:2px;padding:9px 4px;cursor:pointer;
+    color:var(--gold-hi);background:transparent;border:1px solid #d9a44155;border-radius:4px;transition:all .18s;
+  }
+  .btn:hover{background:#d9a44122;border-color:var(--gold);box-shadow:0 0 12px #d9a44133}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:linear-gradient(145deg,#a63a2b,#7e2a1d);border-color:#ffd87366;color:#ffe9b8}
+  .btn.primary:hover{background:linear-gradient(145deg,#b5442f,#8e2f23);box-shadow:0 0 16px #b5442f66}
+
+  .panel-foot{
+    flex:none;padding:10px 18px;border-top:1px solid #d9a44126;
+    display:flex;justify-content:space-between;font-size:10px;letter-spacing:1px;color:#9a7c48;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- 底部提示 & 罗盘 ---------- */
+  #hint{
+    position:fixed;left:22px;bottom:18px;z-index:15;font-size:12px;letter-spacing:3px;color:#e8d9b8;
+    background:#171009b8;border:1px solid #d9a44126;border-radius:4px;padding:8px 14px;
+    display:flex;gap:14px;pointer-events:none;
+  }
+  #hint em{font-style:normal;color:var(--gold)}
+  #compass{
+    position:fixed;left:22px;bottom:64px;z-index:15;width:56px;height:56px;border-radius:50%;
+    background:#171009c9;border:1px solid #d9a44140;box-shadow:0 4px 16px #000a;
+    display:grid;place-items:center;pointer-events:none;
+  }
+  #rose{width:44px;height:44px;position:relative;transition:none}
+  #rose::before{
+    content:"北";position:absolute;top:-1px;left:50%;transform:translateX(-50%);
+    font-size:11px;color:var(--gold-hi);letter-spacing:0;
+  }
+  #rose::after{
+    content:"";position:absolute;left:50%;top:14px;width:2px;height:26px;transform:translateX(-50%);
+    background:linear-gradient(180deg,#b5442f 0 50%,#e8d9b8 50% 100%);border-radius:1px;
+  }
+
+  #toast{
+    position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(20px);z-index:40;
+    background:#1d130cf0;border:1px solid var(--gold);color:var(--gold-hi);
+    font-size:13px;letter-spacing:3px;padding:10px 22px;border-radius:4px;opacity:0;
+    transition:all .35s;pointer-events:none;box-shadow:0 8px 30px #000c;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  #fallback{
+    position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#171009;text-align:center;padding:30px;
+  }
+  #fallback h2{color:var(--gold-hi);letter-spacing:6px;margin-bottom:14px}
+  #fallback p{color:#b08d52;letter-spacing:2px;line-height:2}
+
+  #veil{
+    position:fixed;inset:0;z-index:60;background:#0d0806;display:grid;place-items:center;
+    transition:opacity .8s;pointer-events:none;
+  }
+  #veil .mark{text-align:center}
+  #veil .mark b{display:block;font-size:42px;letter-spacing:18px;color:var(--gold-hi);text-indent:18px;
+    animation:breathe 1.6s ease-in-out infinite}
+  #veil .mark span{display:block;margin-top:14px;font-size:12px;letter-spacing:6px;color:#9a7c48}
+  @keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+  #veil.gone{opacity:0}
+
+  @media (max-width:760px){
+    .brand h1{font-size:21px;letter-spacing:6px}
+    .brand p{font-size:10px;letter-spacing:2px}
+    .seal{width:40px;height:40px;font-size:22px}
+    #topbar{padding:12px 14px 22px}
+    #panel{
+      top:auto;left:10px;right:10px;bottom:10px;width:auto;max-height:42vh;
+    }
+    #hint{display:none}
+    #compass{left:14px;bottom:calc(42vh + 22px);width:46px;height:46px}
+    #rose{width:36px;height:36px}
+    #rose::after{top:11px;height:21px}
+    .chip{padding:7px 10px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas></div>
+
+<header id="topbar">
+  <div class="brand">
+    <div class="seal">明</div>
+    <div>
+      <h1>奉天殿</h1>
+      <p>重檐庑殿 · 三维营造 · 御览</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="chip on" id="btnSound"><span class="dot"></span><span id="soundLabel">音律 · 开</span></button>
+  </div>
+</header>
+
+<aside id="panel">
+  <div class="panel-head"><b>营造司</b><span>CONSOLE</span></div>
+  <div class="panel-body">
+    <div class="grp">
+      <div class="grp-t">天 光</div>
+      <div class="ctl"><label>时辰<output id="oTime">16:30</output></label>
+        <input type="range" id="cTime" min="0" max="24" step="0.05" value="16.5"></div>
+      <div class="ctl"><label>光照强度<output id="oLight">1.00</output></label>
+        <input type="range" id="cLight" min="0.3" max="1.8" step="0.01" value="1"></div>
+      <div class="ctl"><label>雾霭<output id="oFog">0.35</output></label>
+        <input type="range" id="cFog" min="0" max="1" step="0.01" value="0.35"></div>
+      <div class="ctl"><label>金尘浮游<output id="oDust">320</output></label>
+        <input type="range" id="cDust" min="0" max="600" step="10" value="320"></div>
+    </div>
+    <div class="grp">
+      <div class="grp-t">形 制</div>
+      <div class="ctl"><label>檐角起翘<output id="oLift">1.60</output></label>
+        <input type="range" id="cLift" min="0" max="2.6" step="0.05" value="1.6"></div>
+      <div class="ctl"><label>琉璃瓦色</label>
+        <select id="cPalette">
+          <option value="gold" selected>鎏金黄 · 御用</option>
+          <option value="green">孔雀绿 · 王府</option>
+          <option value="ink">玄墨黑 · 藏书</option>
+        </select></div>
+      <div class="switchrow"><span>线描烫样</span>
+        <label class="sw"><input type="checkbox" id="cWire"><i></i></label></div>
+    </div>
+    <div class="grp">
+      <div class="grp-t">御 览</div>
+      <div class="switchrow"><span>自动环游</span>
+        <label class="sw"><input type="checkbox" id="cAuto" checked><i></i></label></div>
+      <div class="ctl"><label>环游速度<output id="oSpeed">0.06</output></label>
+        <input type="range" id="cSpeed" min="0.01" max="0.3" step="0.01" value="0.06"></div>
+      <div class="ctl"><label>画质</label>
+        <select id="cQuality">
+          <option value="2" selected>精 · 视网膜</option>
+          <option value="1.5">衡 · 标准</option>
+          <option value="1">速 · 流畅</option>
+        </select></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="btnReset">复位视角</button>
+      <button class="btn" id="btnRandom">随机意境</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnShot">保存画卷 · PNG</button>
+    </div>
+  </div>
+  <div class="panel-foot"><span id="statVerts">— 顶点</span><span id="statFps">— FPS</span></div>
+</aside>
+
+<div id="compass"><div id="rose"></div></div>
+<div id="hint"><span><em>拖动</em> 环视</span><span><em>滚轮 / 双指</em> 推近</span><span><em>面板</em> 实时营造</span></div>
+<div id="toast"></div>
+<div id="veil"><div class="mark"><b>奉天殿</b><span>营 造 中 · 稍 候</span></div></div>
+<div id="fallback"><div><h2>未能开启三维营造</h2><p>此浏览器暂不支持 WebGL。<br>请改用新版 Chrome / Edge / Safari 御览此殿。</p></div></div>
+
+<script>
+"use strict";
+/* ============================================================
+   奉天殿 —— 原生 WebGL 明式宫殿，无任何外部资源
+   ============================================================ */
+
+/* ---------- 小数学库 ---------- */
+function mPerspective(fov, aspect, n, f){
+  const t = 1/Math.tan(fov/2), o = new Float32Array(16);
+  o[0]=t/aspect; o[5]=t; o[10]=(f+n)/(n-f); o[11]=-1; o[14]=2*f*n/(n-f);
+  return o;
+}
+function mLookAt(e, c, up){
+  let zx=e[0]-c[0], zy=e[1]-c[1], zz=e[2]-c[2];
+  let l=Math.hypot(zx,zy,zz); zx/=l; zy/=l; zz/=l;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+  l=Math.hypot(xx,xy,xz)||1; xx/=l; xy/=l; xz/=l;
+  const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([
+    xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1
+  ]);
+}
+function mMul(a,b){
+  const o=new Float32Array(16);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    o[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];
+  }
+  return o;
+}
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+function hex(h){return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+function shade(c,f){return [clamp(c[0]*f,0,1),clamp(c[1]*f,0,1),clamp(c[2]*f,0,1)];}
+
+/* ---------- WebGL 初始化 ---------- */
+const canvas = document.getElementById("gl");
+const gl = canvas.getContext("webgl",{antialias:true,alpha:false,powerPreference:"high-performance"})
+        || canvas.getContext("experimental-webgl");
+if(!gl){ document.getElementById("fallback").style.display="grid";
+         document.getElementById("veil").classList.add("gone"); throw new Error("no webgl"); }
+const extDeriv = gl.getExtension("OES_standard_derivatives");
+
+function compile(type, src){
+  const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)+"\n"+src);
+  return s;
+}
+function program(vs, fs){
+  const p=gl.createProgram();
+  gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+/* ---------- 主着色器：顶点色 + 半球环境光 + 太阳高光 + 边缘光 + 雾 + 线描 ---------- */
+const mainVS = `
+attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol;
+attribute vec2 aMat; attribute vec3 aBary;
+uniform mat4 uVP;
+varying vec3 vPos; varying vec3 vNor; varying vec3 vCol;
+varying vec2 vMat; varying vec3 vBary;
+void main(){
+  vPos=aPos; vNor=aNor; vCol=aCol; vMat=aMat; vBary=aBary;
+  gl_Position = uVP * vec4(aPos,1.0);
+}`;
+const mainFS = (extDeriv?"#extension GL_OES_standard_derivatives : enable\n":"") + `
+precision mediump float;
+varying vec3 vPos; varying vec3 vNor; varying vec3 vCol;
+varying vec2 vMat; varying vec3 vBary;
+uniform vec3 uSunDir, uSunCol, uAmbSky, uAmbGround, uFogCol, uEye, uRimCol;
+uniform float uFog, uNight, uWire, uLight;
+void main(){
+  vec3 n = normalize(vNor);
+  vec3 v = normalize(uEye - vPos);
+  float ndl = max(dot(n, uSunDir), 0.0);
+  vec3 amb = mix(uAmbGround, uAmbSky, n.y*0.5+0.5);
+  vec3 h = normalize(uSunDir + v);
+  float spec = pow(max(dot(n,h),0.0), mix(10.0,110.0,vMat.y)) * vMat.y * ndl;
+  float rim = pow(1.0-max(dot(n,v),0.0), 3.0);
+  vec3 col = vCol*(amb + uSunCol*ndl*uLight)
+           + uSunCol*spec*0.85
+           + uRimCol*rim*0.22;
+  col += vCol * vMat.x * uNight * 1.9;
+  ${extDeriv?`
+  if(uWire>0.5){
+    float e = min(min(vBary.x,vBary.y),vBary.z);
+    float w = fwidth(e)*1.4;
+    float line = 1.0 - smoothstep(0.0, w, e);
+    col = mix(col*0.22, vec3(0.99,0.86,0.52), line*0.92);
+  }`:`
+  if(uWire>0.5){ col *= 0.6; }`}
+  float d = length(uEye - vPos);
+  float f = 1.0 - exp(-d*d*uFog*uFog);
+  col = mix(col, uFogCol, clamp(f,0.0,1.0));
+  col = pow(col, vec3(0.92));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+/* ---------- 天空着色器：渐变 + 太阳 + 星斗 + 远山 ---------- */
+const skyVS = `
+attribute vec2 aP; varying vec2 vP;
+void main(){ vP=aP; gl_Position=vec4(aP,0.9999,1.0); }`;
+const skyFS = `
+precision mediump float;
+varying vec2 vP;
+uniform vec3 uTop,uHorizon,uSunDir,uSunCol,uRight,uUp,uFwd;
+uniform float uAspect,uTanF,uNight,uTime;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+void main(){
+  vec3 dir = normalize(uFwd + uRight*vP.x*uTanF*uAspect + uUp*vP.y*uTanF);
+  float h = clamp(dir.y, -0.12, 1.0);
+  vec3 col = mix(uHorizon, uTop, pow(clamp(h*1.25,0.0,1.0), 0.62));
+  float s = max(dot(dir,uSunDir),0.0);
+  col += uSunCol * (pow(s,900.0)*2.4 + pow(s,14.0)*0.28);
+  if(uNight>0.02 && dir.y>0.0){
+    vec2 g = dir.xz/(dir.y+0.28)*38.0;
+    vec2 cell = floor(g);
+    float r = hash(cell);
+    if(r>0.978){
+      vec2 c = fract(g)-0.5;
+      float star = smoothstep(0.16,0.0,length(c)) * (0.55+0.45*sin(uTime*2.2+r*40.0));
+      col += vec3(0.9,0.93,1.0)*star*uNight*smoothstep(0.02,0.2,dir.y);
+    }
+  }
+  float az = atan(dir.x, dir.z);
+  float ridge1 = 0.055 + 0.028*sin(az*3.1+1.2) + 0.017*sin(az*7.3) + 0.009*sin(az*13.7+2.0);
+  float ridge2 = 0.030 + 0.020*sin(az*2.2+4.1) + 0.012*sin(az*5.6+1.0);
+  vec3 m1 = mix(uHorizon, uTop, 0.32)*0.72;
+  vec3 m2 = mix(uHorizon, uTop, 0.2)*0.55;
+  if(dir.y < ridge1) col = mix(col, m1, 0.75);
+  if(dir.y < ridge2) col = mix(col, m2, 0.85);
+  col = pow(col, vec3(0.92));
+  gl_FragColor = vec4(col,1.0);
+}`;
+
+/* ---------- 金尘粒子着色器 ---------- */
+const dustVS = `
+attribute vec3 aPos; attribute float aSeed;
+uniform mat4 uVP; uniform float uTime; uniform vec3 uEye;
+varying float vA;
+void main(){
+  vec3 p = aPos;
+  p.x += sin(uTime*0.22 + aSeed*17.0)*2.6 + sin(uTime*0.07+aSeed*3.0)*4.0;
+  p.y += sin(uTime*0.3 + aSeed*29.0)*1.6;
+  p.z += cos(uTime*0.18 + aSeed*23.0)*2.6;
+  float d = length(uEye-p);
+  gl_PointSize = clamp((2.0+aSeed*3.4)*46.0/d, 1.0, 9.0);
+  vA = (0.35+0.65*fract(aSeed*7.31)) * clamp(1.6-d/150.0,0.0,1.0);
+  gl_Position = uVP*vec4(p,1.0);
+}`;
+const dustFS = `
+precision mediump float;
+varying float vA; uniform vec3 uCol; uniform float uNight;
+void main(){
+  vec2 c = gl_PointCoord-0.5;
+  float a = smoothstep(0.5,0.05,length(c))*vA*(0.5+0.7*uNight);
+  gl_FragColor = vec4(uCol*a, a);
+}`;
+
+const progMain = program(mainVS, mainFS);
+const progSky  = program(skyVS, skyFS);
+const progDust = program(dustVS, dustFS);
+const U = (p,n)=>gl.getUniformLocation(p,n);
+const mu = {}; ["uVP","uSunDir","uSunCol","uAmbSky","uAmbGround","uFogCol","uEye","uRimCol","uFog","uNight","uWire","uLight"].forEach(n=>mu[n]=U(progMain,n));
+const su = {}; ["uTop","uHorizon","uSunDir","uSunCol","uRight","uUp","uFwd","uAspect","uTanF","uNight","uTime"].forEach(n=>su[n]=U(progSky,n));
+const du = {}; ["uVP","uTime","uEye","uCol","uNight"].forEach(n=>du[n]=U(progDust,n));
+const ma = { pos:gl.getAttribLocation(progMain,"aPos"), nor:gl.getAttribLocation(progMain,"aNor"),
+             col:gl.getAttribLocation(progMain,"aCol"), mat:gl.getAttribLocation(progMain,"aMat"),
+             bary:gl.getAttribLocation(progMain,"aBary") };
+
+/* ---------- 几何构建 ---------- */
+const STRIDE = 14; // pos3 nor3 col3 mat2 bary3
+let V = [];
+function pv(p,n,c,em,sp,b){
+  V.push(p[0],p[1],p[2], n[0],n[1],n[2], c[0],c[1],c[2], em,sp, b[0],b[1],b[2]);
+}
+function tri(a,b,c,col,em=0,sp=0){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2], vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+  const l=Math.hypot(nx,ny,nz);
+  if(l<1e-9) return;
+  nx/=l;ny/=l;nz/=l;
+  const n=[nx,ny,nz];
+  pv(a,n,col,em,sp,[1,0,0]); pv(b,n,col,em,sp,[0,1,0]); pv(c,n,col,em,sp,[0,0,1]);
+}
+function triN(a,b,c,na,nb,nc,col,em=0,sp=0){
+  pv(a,na,col,em,sp,[1,0,0]); pv(b,nb,col,em,sp,[0,1,0]); pv(c,nc,col,em,sp,[0,0,1]);
+}
+function quad(a,b,c,d,col,em=0,sp=0){ tri(a,b,c,col,em,sp); tri(a,c,d,col,em,sp); }
+function quadN(a,b,c,d,na,nb,nc,nd,col,em=0,sp=0){
+  triN(a,b,c,na,nb,nc,col,em,sp); triN(a,c,d,na,nc,nd,col,em,sp);
+}
+/* box：x/z 中心，y 为底面 */
+function box(x,y,z,w,h,d,col,em=0,sp=0){
+  const hw=w/2, hd=d/2, x0=x-hw,x1=x+hw,z0=z-hd,z1=z+hd,y0=y,y1=y+h;
+  quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],shade(col,1.1),em,sp);
+  quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],shade(col,0.62),em,sp);
+  quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],shade(col,1.0),em,sp);
+  quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],shade(col,0.86),em,sp);
+  quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],shade(col,0.93),em,sp);
+  quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],shade(col,0.93),em,sp);
+}
+function cyl(x,y,z,r,h,seg,col,em=0,sp=0,rTop){
+  const rt = rTop===undefined?r:rTop;
+  for(let i=0;i<seg;i++){
+    const a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2;
+    const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+    const b0=[x+c0*r,y,z+s0*r], b1=[x+c1*r,y,z+s1*r];
+    const t0=[x+c0*rt,y+h,z+s0*rt], t1=[x+c1*rt,y+h,z+s1*rt];
+    const n0=[c0,0,s0], n1=[c1,0,s1];
+    quadN(b0,b1,t1,t0,n0,n1,n1,n0,col,em,sp);
+    if(rt>0.001) tri([x,y+h,z],t0,t1,shade(col,1.08),em,sp);
+  }
+}
+function lathe(x,y,z,profile,seg,col,em=0,sp=0,scale=1){
+  for(let i=0;i<seg;i++){
+    const a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2;
+    const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+    for(let j=0;j<profile.length-1;j++){
+      const [r0,h0]=profile[j],[r1,h1]=profile[j+1];
+      const p00=[x+c0*r0*scale, y+h0*scale, z+s0*r0*scale];
+      const p10=[x+c1*r0*scale, y+h0*scale, z+s1*r0*scale];
+      const p01=[x+c0*r1*scale, y+h1*scale, z+s0*r1*scale];
+      const p11=[x+c1*r1*scale, y+h1*scale, z+s1*r1*scale];
+      const dr=r1-r0, dh=h1-h0, l=Math.hypot(dr,dh)||1;
+      const nr=dh/l, ny=-dr/l;
+      const n0=[c0*nr,ny,s0*nr], n1=[c1*nr,ny,s1*nr];
+      quadN(p00,p10,p11,p01,n0,n1,n1,n0,col,em,sp);
+    }
+  }
+}
+
+/* ----------  palette ---------- */
+const PALETTES = {
+  gold : { tile:hex("#e0a23c"), tileHi:hex("#ffd873"), ridge:hex("#c8862a"), under:hex("#5a3a20") },
+  green: { tile:hex("#2e7a5e"), tileHi:hex("#6fd0a5"), ridge:hex("#1f5a44"), under:hex("#24382e") },
+  ink  : { tile:hex("#3a3f4a"), tileHi:hex("#8b93a5"), ridge:hex("#23262e"), under:hex("#1c1e24") }
+};
+const C = {
+  redWall:hex("#9e3527"), redCol:hex("#b5442f"), redDeep:hex("#7e2a1d"),
+  marble:hex("#e9e4d8"), marbleDim:hex("#cfc8b8"), marbleDark:hex("#b3ab99"),
+  jade:hex("#2e6e5e"), azure:hex("#2b4a7a"), goldTrim:hex("#d9a441"), goldHi:hex("#ffd873"),
+  stone:hex("#8d8578"), stoneDark:hex("#6e6659"), path:hex("#a49a88"),
+  bronze:hex("#6f5a34"), lantern:hex("#d8402a"), door:hex("#8e2f23"),
+  lattice:hex("#e8b45a"), inkBeam:hex("#22303f")
+};
+
+/* ---------- 庑殿顶曲面 ---------- */
+function roofPoint(P, side, u, v){
+  const corner = Math.pow(Math.abs(u), 3.2);
+  const push = 1 + 0.055*corner*v;
+  const hx = (P.Rx + (P.W-P.Rx)*v) * push;
+  const hz = (P.Rz + (P.D-P.Rz)*v) * push;
+  const y = P.y0 + (P.y1-P.y0)*Math.pow(1-v,1.62) + P.lift*corner*v*v;
+  if(side===0) return [P.cx+u*hx, y, P.cz+hz];
+  if(side===1) return [P.cx+u*hx, y, P.cz-hz];
+  if(side===2) return [P.cx+hx, y, P.cz+u*hz];
+  return [P.cx-hx, y, P.cz+u*hz];
+}
+function roofNormal(P,side,u,v){
+  const e=0.004;
+  const pu1=roofPoint(P,side,Math.min(1,u+e),v), pu0=roofPoint(P,side,Math.max(-1,u-e),v);
+  const pv1=roofPoint(P,side,u,Math.min(1,v+e)), pv0=roofPoint(P,side,u,Math.max(0,v-e));
+  const ax=pu1[0]-pu0[0],ay=pu1[1]-pu0[1],az=pu1[2]-pu0[2];
+  const bx=pv1[0]-pv0[0],by=pv1[1]-pv0[1],bz=pv1[2]-pv0[2];
+  let nx=ay*bz-az*by, ny=az*bx-ax*bz, nz=ax*by-ay*bx;
+  const l=Math.hypot(nx,ny,nz);
+  if(l<1e-8) return [0,1,0];
+  nx/=l;ny/=l;nz/=l;
+  if(ny<0){nx=-nx;ny=-ny;nz=-nz;}
+  return [nx,ny,nz];
+}
+function buildRoof(P, pal, opts={}){
+  const NU=26, NV=10;
+  const tileCol=pal.tile, hi=pal.tileHi, ridgeCol=pal.ridge;
+  /* 顶面（平滑法线） */
+  for(let s=0;s<4;s++){
+    for(let i=0;i<NU;i++){
+      const u0=-1+2*i/NU, u1=-1+2*(i+1)/NU;
+      for(let j=0;j<NV;j++){
+        const v0=j/NV, v1=(j+1)/NV;
+        const a=roofPoint(P,s,u0,v0), b=roofPoint(P,s,u1,v0),
+              c=roofPoint(P,s,u1,v1), d=roofPoint(P,s,u0,v1);
+        const tint = 1 + 0.05*Math.sin(i*2.7+s*1.3);
+        const col = shade(tileCol,tint);
+        quadN(a,b,c,d,roofNormal(P,s,u0,v0),roofNormal(P,s,u1,v0),
+              roofNormal(P,s,u1,v1),roofNormal(P,s,u0,v1),col,0,0.85);
+      }
+    }
+  }
+  /* 底面（望板）与檐口封边 */
+  for(let s=0;s<4;s++){
+    for(let i=0;i<NU;i++){
+      const u0=-1+2*i/NU, u1=-1+2*(i+1)/NU;
+      for(let j=0;j<NV;j++){
+        const v0=j/NV, v1=(j+1)/NV;
+        const off=-0.34;
+        const a=roofPoint(P,s,u0,v0), b=roofPoint(P,s,u1,v0),
+              c=roofPoint(P,s,u1,v1), d=roofPoint(P,s,u0,v1);
+        a[1]+=off;b[1]+=off;c[1]+=off;d[1]+=off;
+        quad(d,c,b,a,pal.under,0,0);
+      }
+      /* 檐口连檐金边 */
+      const t0=roofPoint(P,s,u0,1), t1=roofPoint(P,s,u1,1);
+      const b0=[t0[0],t0[1]-0.34,t0[2]], b1=[t1[0],t1[1]-0.34,t1[2]];
+      quad(b0,b1,t1,t0,shade(pal.ridge,1.15),0,0.4);
+    }
+  }
+  /* 筒瓦垄 */
+  if(opts.tiles!==false){
+    for(let s=0;s<4;s++){
+      const span = (s<2? P.W : P.D)*2;
+      const n = Math.max(6, Math.round(span/0.62));
+      for(let k=0;k<=n;k++){
+        const u=-1+2*k/n;
+        if(Math.abs(u)>0.985) continue;
+        const segs=9;
+        for(let j=0;j<segs;j++){
+          const v0=0.06+(1-0.06)*j/segs, v1=0.06+(1-0.06)*(j+1)/segs;
+          const w=0.13, lift=0.1;
+          const cA=roofPoint(P,s,u,v0), cB=roofPoint(P,s,u,v1);
+          let lA,rA,lB,rB;
+          if(s<2){
+            lA=[cA[0]-w,cA[1]+0.02,cA[2]]; rA=[cA[0]+w,cA[1]+0.02,cA[2]];
+            lB=[cB[0]-w,cB[1]+0.02,cB[2]]; rB=[cB[0]+w,cB[1]+0.02,cB[2]];
+          }else{
+            lA=[cA[0],cA[1]+0.02,cA[2]-w]; rA=[cA[0],cA[1]+0.02,cA[2]+w];
+            lB=[cB[0],cB[1]+0.02,cB[2]-w]; rB=[cB[0],cB[1]+0.02,cB[2]+w];
+          }
+          const mA=[cA[0],cA[1]+lift,cA[2]], mB=[cB[0],cB[1]+lift,cB[2]];
+          const col=shade(hi,0.72+0.06*Math.sin(k*1.7));
+          quad(lA,lB,mB,mA,col,0,0.9);
+          quad(mA,mB,rB,rA,shade(col,0.88),0,0.9);
+        }
+      }
+    }
+  }
+  /* 四条垂脊 + 脊兽 + 翘角 */
+  if(opts.ridges!==false){
+    const lines=[[0,1],[0,-1],[1,1],[1,-1]];
+    for(const [s,u] of lines){
+      const segs=10;
+      for(let j=0;j<segs;j++){
+        const v0=j/segs, v1=(j+1)/segs;
+        const a=roofPoint(P,s,u,v0), b=roofPoint(P,s,u,v1);
+        const w=0.24, h0=0.3+0.15*v0, h1=0.3+0.15*v1;
+        let la,ra,lb,rb;
+        if(s<2){ la=[a[0],a[1],a[2]-w];ra=[a[0],a[1],a[2]+w];lb=[b[0],b[1],b[2]-w];rb=[b[0],b[1],b[2]+w]; }
+        else   { la=[a[0]-w,a[1],a[2]];ra=[a[0]+w,a[1],a[2]];lb=[b[0]-w,b[1],b[2]];rb=[b[0]+w,b[1],b[2]]; }
+        const ta=[a[0],a[1]+h0,a[2]], tb=[b[0],b[1]+h1,b[2]];
+        quad(la,lb,tb,ta,shade(ridgeCol,1.2),0,0.5);
+        quad(ta,tb,rb,ra,shade(ridgeCol,1.05),0,0.5);
+        quad([la[0],la[1]+h0,la[2]],[lb[0],lb[1]+h1,lb[2]],tb,ta,shade(ridgeCol,1.35),0,0.6);
+      }
+      /* 脊兽小件 */
+      if(opts.beasts){
+        for(let k=0;k<4;k++){
+          const v=0.55+k*0.11;
+          const p=roofPoint(P,s,u,v);
+          box(p[0],p[1]+0.32,p[2],0.3,0.42,0.3,shade(ridgeCol,1.45),0,0.5);
+        }
+        /* 翘角尖 */
+        const tip=roofPoint(P,s,u,1);
+        const dir = s<2 ? [0,0,Math.sign(tip[2]-P.cz)] : [Math.sign(tip[0]-P.cx),0,0];
+        tri([tip[0],tip[1]+0.4,tip[2]],
+            [tip[0]+dir[0]*0.9, tip[1]+1.15, tip[2]+dir[2]*0.9],
+            [tip[0]+dir[2]*0.22, tip[1]+0.35, tip[2]-dir[0]*0.22],
+            shade(ridgeCol,1.5),0,0.6);
+      }
+    }
+    /* 正脊与鸱吻（仅真庑殿顶） */
+    if(P.Rz<0.01 && opts.mainRidge!==false){
+      const y=P.y1;
+      box(P.cx,y-0.05,P.cz,P.Rx*2+0.6,0.62,0.55,ridgeCol,0,0.5);
+      box(P.cx,y+0.57,P.cz,P.Rx*2+0.7,0.16,0.62,shade(ridgeCol,1.4),0,0.6);
+      for(const sx of [-1,1]){
+        const ex=P.cx+sx*(P.Rx+0.35);
+        box(ex,y+0.1,P.cz,0.7,1.5,0.7,shade(ridgeCol,1.25),0,0.5);
+        box(ex-sx*0.35,y+1.35,P.cz,0.55,0.5,0.6,shade(ridgeCol,1.45),0,0.6);
+        box(ex-sx*0.6,y+1.7,P.cz,0.4,0.34,0.5,shade(ridgeCol,1.6),0,0.6);
+        box(ex+sx*0.15,y+1.6,P.cz,0.28,0.75,0.42,shade(ridgeCol,1.1),0,0.5);
+      }
+    }
+  }
+}
+
+/* ---------- 斗拱檐下 ---------- */
+function dougongRing(cx,cz,hw,hd,y,step){
+  const per=[];
+  for(let x=-hw;x<=hw;x+=step){ per.push([cx+x,cz+hd,0]); per.push([cx+x,cz-hd,0]); }
+  for(let z=-hd+step;z<hd;z+=step){ per.push([cx+hw,cz+z,1]); per.push([cx-hw,cz+z,1]); }
+  for(const [x,z,rot] of per){
+    const w1=rot?0.55:1.25, d1=rot?1.25:0.55;
+    box(x,y-1.05,z,0.85,0.34,0.85,C.jade,0,0.1);
+    box(x,y-0.71,z,w1,0.3,d1,C.azure,0,0.1);
+    box(x,y-0.41,z,rot?0.5:1.55,0.28,rot?1.55:0.5,shade(C.jade,1.2),0,0.1);
+    box(x,y-0.13,z,rot?0.42:1.8,0.16,rot?1.8:0.42,C.goldTrim,0,0.3);
+  }
+}
+
+/* ---------- 汉白玉栏杆 ---------- */
+function railRun(x0,z0,x1,z1,y,gapFrom,gapTo){
+  const dx=x1-x0, dz=z1-z0, len=Math.hypot(dx,dz);
+  const n=Math.max(2,Math.round(len/1.55));
+  const ux=dx/len, uz=dz/len;
+  const posts=[];
+  for(let i=0;i<=n;i++){
+    const t=i/n, px=x0+dx*t, pz=z0+dz*t;
+    const along=t*len;
+    const inGap = gapFrom!==undefined && along>gapFrom && along<gapTo;
+    posts.push({x:px,z:pz,gap:inGap,t});
+    if(!inGap){
+      box(px,y,pz,0.3,1.28,0.3,C.marble,0,0.12);
+      box(px,y+1.28,pz,0.4,0.14,0.4,C.marbleDim,0,0.12);
+      cyl(px,y+1.42,pz,0.15,0.26,8,C.marble,0,0.15,0.05);
+    }
+  }
+  for(let i=0;i<posts.length-1;i++){
+    const a=posts[i], b=posts[i+1];
+    if(a.gap||b.gap) continue;
+    const mx=(a.x+b.x)/2, mz=(a.z+b.z)/2;
+    const segLen=Math.hypot(b.x-a.x,b.z-a.z);
+    const w = Math.abs(ux)>0.5? segLen : 0.16;
+    const d = Math.abs(ux)>0.5? 0.16 : segLen;
+    box(mx,y+0.18,mz,w,0.78,d,shade(C.marble,0.94),0,0.1);
+    box(mx,y+0.96,mz,w,0.14,d,C.marbleDim,0,0.12);
+  }
+}
+function railRect(hw,hd,y,gaps){
+  /* gaps: {front:半宽, left:半宽, right:半宽} 以中心开口 */
+  const g=gaps||{};
+  const side=(x0,z0,x1,z1,gw)=>{
+    const len=Math.hypot(x1-x0,z1-z0);
+    if(gw){ railRun(x0,z0,x1,z1,y,len/2-gw,len/2+gw); }
+    else railRun(x0,z0,x1,z1,y);
+  };
+  side(-hw,hd,hw,hd,g.front);
+  side(hw,-hd,-hw,-hd,g.back);
+  side(hw,hd,hw,-hd,g.right);
+  side(-hw,-hd,-hw,hd,g.left);
+}
+
+/* ---------- 踏跺（台阶 + 丹陛） ---------- */
+function flight(cx,zOut,zIn,y0,y1,width){
+  const n=9, dz=(zOut-zIn)/n, dh=(y1-y0)/n;
+  const rampW=3.6, sideW=(width-rampW)/2;
+  for(let i=0;i<n;i++){
+    const zc=zOut-(i+0.5)*dz, top=y0+(i+1)*dh;
+    box(cx-rampW/2-sideW/2, y0, zc, sideW, top-y0, dz, C.marbleDim,0,0.08);
+    box(cx+rampW/2+sideW/2, y0, zc, sideW, top-y0, dz, C.marbleDim,0,0.08);
+  }
+  /* 丹陛石雕斜面 */
+  const segs=12;
+  for(let i=0;i<segs;i++){
+    const t0=i/segs,t1=(i+1)/segs;
+    const za=lerp(zOut,zIn,t0), zb=lerp(zOut,zIn,t1);
+    const ya=lerp(y0,y1,t0)+0.06, yb=lerp(y0,y1,t1)+0.06;
+    const col = i%2? shade(C.marble,0.9): shade(C.marbleDark,1.05);
+    quad([cx-rampW/2,ya,za],[cx+rampW/2,ya,za],[cx+rampW/2,yb,zb],[cx-rampW/2,yb,zb],col,0,0.1);
+  }
+  /* 垂带 + 斜栏 */
+  for(const s of [-1,1]){
+    for(const off of [rampW/2, width/2]){
+      const x=cx+s*off;
+      const segs2=8;
+      for(let i=0;i<segs2;i++){
+        const t0=i/segs2,t1=(i+1)/segs2;
+        const za=lerp(zOut,zIn,t0), zb=lerp(zOut,zIn,t1);
+        const ya=lerp(y0,y1,t0), yb=lerp(y0,y1,t1);
+        quad([x,ya+0.02,za],[x,yb+0.02,zb],[x,yb+0.55,zb],[x,ya+0.55,za],C.marble,0,0.1);
+        box(x,ya+0.02,(za+zb)/2,0.34,0.55,Math.abs(zb-za)+0.05,C.marbleDim,0,0.1);
+      }
+      for(let k=0;k<=4;k++){
+        const t=k/4, z=lerp(zOut,zIn,t), y=lerp(y0,y1,t)+0.55;
+        box(x,y,z,0.28,1.05,0.28,C.marble,0,0.12);
+        cyl(x,y+1.05,z,0.13,0.22,8,C.marble,0,0.15,0.04);
+      }
+    }
+  }
+}
+
+/* ---------- 隔扇门（ lattice ） ---------- */
+function latticeDoor(x,y,z,w,h,face){
+  /* face: 'z' 朝 z 向 */
+  const t=0.12;
+  if(face==='z'){
+    box(x,y,z,w,h,t,shade(C.door,0.8),0.55,0);           /* 背光暖纸 */
+    const nv=5, nh=7;
+    for(let i=0;i<=nv;i++) box(x-w/2+w*i/nv, y, z, 0.09, h, t+0.1, C.lattice,0.25,0.2);
+    for(let j=0;j<=nh;j++) box(x, y+h*j/nh-0.045, z, w, 0.09, t+0.1, C.lattice,0.25,0.2);
+    box(x,y,z,w+0.24,0.16,t+0.16,C.redDeep,0,0.1);
+    box(x,y+h-0.16,z,w+0.24,0.16,t+0.16,C.redDeep,0,0.1);
+    box(x-w/2-0.1,y,z,0.16,h,t+0.16,C.redDeep,0,0.1);
+    box(x+w/2+0.1,y,z,0.16,h,t+0.16,C.redDeep,0,0.1);
+  }
+}
+
+/* ---------- 宫灯 ---------- */
+function lantern(x,y,z,s){
+  cyl(x,y+1.28*s,z,0.03,1.4*s,6,C.inkBeam);
+  cyl(x,y+1.08*s,z,0.3*s,0.2*s,10,C.goldTrim,0,0.5);
+  lathe(x,y,z,[[0.06,0],[0.34,0.1],[0.5,0.32],[0.52,0.62],[0.38,0.92],[0.08,1.06]],12,C.lantern,1.0,0.15,s);
+  cyl(x,y-0.14*s,z,0.26*s,0.14*s,10,C.goldTrim,0,0.5);
+  cyl(x,y-0.62*s,z,0.05*s,0.5*s,6,shade(C.lantern,0.8),0.5,0);
+}
+
+/* ---------- 铜香炉 ---------- */
+function censer(x,y,z){
+  cyl(x,y,z,0.85,0.28,12,C.bronze,0,0.55);
+  lathe(x,y+0.28,z,[[0.55,0],[0.8,0.25],[0.9,0.7],[0.72,1.15],[0.78,1.3]],12,shade(C.bronze,1.15),0,0.65);
+  lathe(x,y+1.58,z,[[0.7,0],[0.5,0.28],[0.24,0.55],[0.05,0.72]],10,shade(C.bronze,0.9),0,0.6);
+  for(const a of [0,2.1,4.2]){
+    cyl(x+Math.cos(a)*0.62,y-0.5,z+Math.sin(a)*0.62,0.12,0.55,8,shade(C.bronze,0.8),0,0.5);
+  }
+}
+
+/* ---------- 单檐小殿（配殿 / 角楼 / 宫门） ---------- */
+function minorHall(cx,cz,hw,hd,baseY,wallH,roofH,lift,pal,gate){
+  box(cx,baseY,cz,hw*2+3,0.9,hd*2+3,C.marbleDim,0,0.1);
+  const y0=baseY+0.9;
+  box(cx,y0,cz,hw*2,wallH,hd*2,C.redWall,0,0.05);
+  const colY=y0, colH=wallH;
+  const per=[];
+  for(let x=-hw;x<=hw;x+=hw*2/4){ per.push([cx+x,cz+hd+0.55]); per.push([cx+x,cz-hd-0.55]); }
+  for(let z=-hd+hd*2/3;z<hd;z+=hd*2/3){ per.push([cx+hw+0.55,cz+z]); per.push([cx-hw-0.55,cz+z]); }
+  for(const [x,z] of per) cyl(x,colY,z,0.34,colH,10,C.redCol,0,0.15);
+  box(cx,y0+colH-0.5,cz+hd+0.55,hw*2+1.4,0.5,0.5,C.jade,0,0.1);
+  box(cx,y0+colH-0.5,cz-hd-0.55,hw*2+1.4,0.5,0.5,C.jade,0,0.1);
+  if(gate){
+    latticeDoor(cx,y0+0.4,cz+hd+0.06,3.4,wallH-1.2,'z');
+    latticeDoor(cx-5,y0+0.4,cz+hd+0.06,3.0,wallH-1.2,'z');
+    latticeDoor(cx+5,y0+0.4,cz+hd+0.06,3.0,wallH-1.2,'z');
+  }
+  const eaveY=y0+colH+0.55;
+  buildRoof({cx,cz,y0:eaveY,y1:eaveY+roofH,W:hw+3.4,D:hd+3.2,Rx:hw*0.45,Rz:0,lift},pal,{beasts:false});
+}
+
+/* ---------- 围墙 ---------- */
+function wallRun(x0,z0,x1,z1){
+  const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);
+  const mx=(x0+x1)/2,mz=(z0+z1)/2;
+  const horiz=Math.abs(dx)>Math.abs(dz);
+  const w=horiz?len:1.4, d=horiz?1.4:len;
+  box(mx,0,mz,w,4.4,d,C.redWall,0,0.05);
+  box(mx,4.4,mz,w+0.5,0.35,d+0.5,C.marbleDark,0,0.05);
+  /* 墙帽琉璃瓦（三棱） */
+  const y=4.75, hw=(w+0.9)/2, hd=(d+0.9)/2;
+  if(horiz){
+    quad([mx-hw,y,mz+hd],[mx+hw,y,mz+hd],[mx+hw,y+0.85,mz],[mx-hw,y+0.85,mz],PALETTES[curPalette].tile,0,0.7);
+    quad([mx+hw,y,mz-hd],[mx-hw,y,mz-hd],[mx-hw,y+0.85,mz],[mx+hw,y+0.85,mz],shade(PALETTES[curPalette].tile,0.85),0,0.7);
+    box(mx,y+0.85,mz,w+0.9,0.18,0.3,PALETTES[curPalette].ridge,0,0.5);
+  }else{
+    quad([mx+hw,y,mz+hd],[mx+hw,y,mz-hd],[mx,y+0.85,mz-hd],[mx,y+0.85,mz+hd],PALETTES[curPalette].tile,0,0.7);
+    quad([mx-hw,y,mz-hd],[mx-hw,y,mz+hd],[mx,y+0.85,mz+hd],[mx,y+0.85,mz-hd],shade(PALETTES[curPalette].tile,0.85),0,0.7);
+    box(mx,y+0.85,mz,0.3,0.18,d+0.9,PALETTES[curPalette].ridge,0,0.5);
+  }
+}
+
+/* ---------- 地面（带烘焙 AO） ---------- */
+const AO_RECTS=[
+  {hw:32,hd:22,cx:0,cz:0,f:0.42,soft:7},
+  {hw:9,hd:9,cx:-50,cz:8,f:0.55,soft:4},
+  {hw:9,hd:9,cx:50,cz:8,f:0.55,soft:4},
+  {hw:15,hd:7,cx:0,cz:60,f:0.55,soft:4}
+];
+function groundAO(x,z){
+  let a=1;
+  for(const r of AO_RECTS){
+    const dx=Math.max(0,Math.abs(x-r.cx)-r.hw), dz=Math.max(0,Math.abs(z-r.cz)-r.hd);
+    const d=Math.hypot(dx,dz);
+    a *= lerp(r.f,1,smooth(0,r.soft,d));
+  }
+  return a;
+}
+function buildGroundSmooth(){
+  const E=110, N=56;
+  const pt=(i,j)=>[-E+2*E*i/N, 0, -E+2*E*j/N];
+  const col=(i,j)=>{
+    const base=((i+j)%2)? C.stone : shade(C.stone,0.96);
+    return shade(base, groundAO(-E+2*E*i/N, -E+2*E*j/N));
+  };
+  const up=[0,1,0];
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    triN(pt(i,j),pt(i+1,j),pt(i+1,j+1),up,up,up,col(i+1,j),0,0.04);
+    triN(pt(i,j),pt(i+1,j+1),pt(i,j+1),up,up,up,col(i,j+1),0,0.04);
+  }
+  /* 砖缝线 */
+  const lineC=shade(C.stoneDark,0.9);
+  for(let k=-20;k<=20;k++){
+    const v=k*5;
+    quad([-96,0.02,v-0.07],[96,0.02,v-0.07],[96,0.02,v+0.07],[-96,0.02,v+0.07],lineC,0,0);
+    quad([v-0.07,0.02,-96],[v+0.07,0.02,-96],[v+0.07,0.02,96],[v-0.07,0.02,96],lineC,0,0);
+  }
+  /* 御路 */
+  quad([-4.2,0.04,27],[4.2,0.04,27],[4.2,0.04,58],[-4.2,0.04,58],C.path,0,0.06);
+  for(let z=28;z<58;z+=2.5)
+    quad([-4.2,0.06,z-0.06],[4.2,0.06,z-0.06],[4.2,0.06,z+0.06],[-4.2,0.06,z+0.06],shade(C.path,0.85),0,0);
+}
+
+/* ---------- 主殿 ---------- */
+let curPalette="gold", curLift=1.6;
+function buildPalace(){
+  V=[];
+  const pal=PALETTES[curPalette], lift=curLift;
+  buildGroundSmooth();
+
+  /* 三层须弥座 */
+  const tiers=[{hw:32,hd:22,y:0},{hw:28,hd:19,y:2.2},{hw:24,hd:16,y:4.4}];
+  for(const t of tiers){
+    box(0,t.y,0,t.hw*2,0.5,t.hd*2,C.marbleDim,0,0.1);          /* 下枋 */
+    box(0,t.y+0.5,0,t.hw*2-1.2,1.1,t.hd*2-1.2,shade(C.marble,0.9),0,0.08); /* 束腰 */
+    box(0,t.y+1.6,0,t.hw*2,0.6,t.hd*2,C.marble,0,0.12);       /* 上枋 */
+  }
+  railRect(31.4,21.4,2.2,{front:7.2,left:5,right:5});
+  railRect(27.4,18.4,4.4,{front:7.2});
+  railRect(23.4,15.4,6.6,{front:7.2});
+  /* 踏跺 */
+  flight(0,28.2,22,0,2.2,13);
+  flight(0,22,19,2.2,4.4,13);
+  flight(0,19,16,4.4,6.6,13);
+  /* 两侧踏跺（一层） */
+  for(const s of [-1,1]){
+    const n=8, y0=0,y1=2.2, xOut=s*38.2,xIn=s*32;
+    for(let i=0;i<n;i++){
+      const t0=i/n,t1=(i+1)/n;
+      const xa=lerp(xOut,xIn,t0), xb=lerp(xOut,xIn,t1);
+      box((xa+xb)/2,0,0,Math.abs(xb-xa),y0+(i+1)*(y1-y0)/n,9,C.marbleDim,0,0.08);
+    }
+  }
+
+  /* 殿身 */
+  const fy=6.6;
+  box(0,fy,0,41,0.35,26.5,shade(C.marbleDim,0.95),0,0.08);
+  box(0,fy+0.35,0,40,6.4,25,C.redWall,0,0.05);
+  /* 檐柱 */
+  const cols=[];
+  for(let x=-21;x<=21;x+=4.2){ cols.push([x,14]); cols.push([x,-14]); }
+  for(let z=-9.8;z<=9.8;z+=4.9){ cols.push([21.8,z]); cols.push([-21.8,z]); }
+  for(const [x,z] of cols){
+    cyl(x,fy,z,0.52,7.1,12,C.redCol,0,0.2);
+    cyl(x,fy,z,0.72,0.35,12,C.marbleDim,0,0.1);
+  }
+  /* 额枋彩画 */
+  box(0,fy+6.55,14,44.2,0.85,0.6,C.jade,0,0.1);
+  box(0,fy+6.55,-14,44.2,0.85,0.6,C.jade,0,0.1);
+  box(21.8,fy+6.55,0,0.6,0.85,28.6,C.azure,0,0.1);
+  box(-21.8,fy+6.55,0,0.6,0.85,28.6,C.azure,0,0.1);
+  for(let x=-20;x<=20;x+=4.2){
+    box(x,fy+6.62,14.02,1.1,0.7,0.62,C.goldTrim,0,0.3);
+    box(x,fy+6.62,-14.02,1.1,0.7,0.62,C.goldTrim,0,0.3);
+  }
+  /* 隔扇门（前面） */
+  for(const x of [-16.8,-12.6,-8.4,-4.2,0,4.2,8.4,12.6,16.8])
+    latticeDoor(x,fy+0.55,12.56,3.6,5.6,'z');
+  /* 后面与两侧槛墙窗 */
+  for(const x of [-12,-4,4,12]) latticeDoor(x,fy+1.4,-12.56,3.2,4.2,'z');
+  /* 匾额 */
+  box(0,fy+7.5,13.2,5.6,2.0,0.35,C.azure,0,0.2);
+  box(0,fy+7.42,13.25,6.0,0.18,0.4,C.goldTrim,0,0.4);
+  box(0,fy+9.42,13.25,6.0,0.18,0.4,C.goldTrim,0,0.4);
+  box(-2.9,fy+7.5,13.25,0.18,2.0,0.4,C.goldTrim,0,0.4);
+  box(2.9,fy+7.5,13.25,0.18,2.0,0.4,C.goldTrim,0,0.4);
+  for(const x of [-1.5,0,1.5]) box(x,fy+7.95,13.42,0.75,1.1,0.1,C.goldHi,0.35,0.4);
+
+  /* 下檐斗拱 + 下檐裙 roof */
+  dougongRing(0,0,22.6,14.8,fy+7.55,2.2);
+  buildRoof({cx:0,cz:0,y0:13.6,y1:16.1,W:26.5,D:17.5,Rx:16.5,Rz:10.0,lift:lift*0.8},pal,{mainRidge:false,beasts:false});
+
+  /* 上层殿身 */
+  box(0,15.4,0,33,3.9,20,C.redWall,0,0.05);
+  for(let x=-15;x<=15;x+=5){
+    latticeDoor(x,16.0,10.06,3.4,2.6,'z');
+    latticeDoor(x,16.0,-10.06,3.4,2.6,'z');
+  }
+  box(0,18.75,10.1,33.6,0.6,0.55,C.jade,0,0.1);
+  box(0,18.75,-10.1,33.6,0.6,0.55,C.jade,0,0.1);
+  box(16.6,18.75,0,0.55,0.6,20.6,C.azure,0,0.1);
+  box(-16.6,18.75,0,0.55,0.6,20.6,C.azure,0,0.1);
+  dougongRing(0,0,17.4,10.8,19.55,2.1);
+  /* 上檐庑殿顶 */
+  buildRoof({cx:0,cz:0,y0:19.6,y1:24.6,W:20.5,D:13.0,Rx:8.5,Rz:0,lift},pal,{beasts:true});
+
+  /* 宫灯 */
+  for(const x of [-18.9,-10.5,-2.1,2.1,10.5,18.9]) lantern(x,10.9,15.6,1.05);
+  /* 铜香炉 */
+  censer(-8,7.0,13.5); censer(8,7.0,13.5);
+  /* 日晷亭式石座 */
+  for(const s of [-1,1]){
+    box(s*15,6.6,13.5,2.2,1.0,2.2,C.marble,0,0.1);
+    cyl(s*15,7.6,13.5,0.75,0.5,10,C.marbleDim,0,0.15);
+    cyl(s*15,8.1,13.5,0.9,0.16,12,C.marble,0,0.2);
+  }
+
+  /* 配殿 */
+  minorHall(-50,8,7,6,0,5.2,3.4,lift*0.7,pal,false);
+  minorHall(50,8,7,6,0,5.2,3.4,lift*0.7,pal,false);
+  /* 宫门 */
+  minorHall(0,60,12,4.5,0,5.6,3.6,lift*0.75,pal,true);
+  lantern(-8,4.6,66.2,0.9); lantern(8,4.6,66.2,0.9);
+  /* 围墙 */
+  wallRun(-75,60,-14,60); wallRun(14,60,75,60);
+  wallRun(-75,-60,75,-60);
+  wallRun(-75,-60,-75,60); wallRun(75,-60,75,60);
+  /* 角楼 */
+  for(const [x,z] of [[-75,-60],[75,-60],[-75,60],[75,60]]){
+    box(x,0,z,7,5.4,7,C.redWall,0,0.05);
+    box(x,5.4,z,7.8,0.4,7.8,C.marbleDark,0,0.05);
+    buildRoof({cx:x,cz:z,y0:5.9,y1:9.4,W:5.2,D:5.2,Rx:0.4,Rz:0.4,lift:lift*0.9},pal,{tiles:false,beasts:false});
+  }
+}
+
+/* ---------- 缓冲上传 ---------- */
+const bufMain=gl.createBuffer();
+let vertCount=0;
+function upload(){
+  const arr=new Float32Array(V);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufMain);
+  gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);
+  vertCount=arr.length/STRIDE;
+  document.getElementById("statVerts").textContent=(vertCount/1000).toFixed(1)+"k 顶点";
+  V=[];
+}
+
+/* ---------- 天空 & 粒子缓冲 ---------- */
+const bufSky=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,bufSky);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 3,-1, -1,3]),gl.STATIC_DRAW);
+const skyA=gl.getAttribLocation(progSky,"aP");
+
+const DUST_MAX=600;
+const dustData=new Float32Array(DUST_MAX*4);
+{
+  let s=12345;
+  const rnd=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
+  for(let i=0;i<DUST_MAX;i++){
+    dustData[i*4]=(rnd()*2-1)*62;
+    dustData[i*4+1]=1.5+rnd()*30;
+    dustData[i*4+2]=(rnd()*2-1)*52;
+    dustData[i*4+3]=rnd();
+  }
+}
+const bufDust=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,bufDust);
+gl.bufferData(gl.ARRAY_BUFFER,dustData,gl.STATIC_DRAW);
+const dustA={pos:gl.getAttribLocation(progDust,"aPos"),seed:gl.getAttribLocation(progDust,"aSeed")};
+
+/* ---------- 状态 ---------- */
+const state={
+  time:16.5, light:1, fog:0.35, dust:320, lift:1.6, palette:"gold",
+  wire:false, auto:true, speed:0.06, quality:2, sound:true
+};
+const cam={
+  yaw:0.62, pitch:0.42, dist:78,
+  gYaw:0.62, gPitch:0.42, gDist:78,
+  target:[0,10.5,2], lastInput:-10
+};
+const DEF_CAM={yaw:0.62,pitch:0.42,dist:78};
+if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){
+  state.auto=false; document.getElementById("cAuto").checked=false;
+}
+
+/* ---------- 天光计算 ---------- */
+function skyState(t){
+  const e=Math.sin((t-6)/12*Math.PI);           /* 太阳高度因子 */
+  const az=(t-12)/12*Math.PI*0.92;
+  const elev=e*1.05;
+  let sunDir=[Math.sin(az)*Math.cos(elev), Math.sin(elev), Math.cos(az)*Math.cos(elev)*0.62+0.22];
+  const sl=Math.hypot(...sunDir); sunDir=sunDir.map(v=>v/sl);
+  const day=smooth(0.06,0.42,e), golden=smooth(-0.12,0.1,e), night=1-smooth(-0.14,0.06,e);
+  const dayTop=[0.22,0.40,0.65], dayHor=[0.90,0.79,0.60];
+  const goldTop=[0.26,0.27,0.48], goldHor=[0.98,0.60,0.30];
+  const nightTop=[0.025,0.04,0.10], nightHor=[0.09,0.10,0.20];
+  let top=mix3(goldTop,dayTop,day), hor=mix3(goldHor,dayHor,day);
+  top=mix3(nightTop,top,golden); hor=mix3(nightHor,hor,golden);
+  let sunCol=mix3([1.0,0.58,0.30],[1.0,0.94,0.82],day);
+  const moonDir=[-0.45,0.62,-0.5]; const ml=Math.hypot(...moonDir);
+  const moon=moonDir.map(v=>v/ml);
+  const useMoon=smooth(0.02,-0.12,e);
+  const lightDir=mix3(sunDir,moon,useMoon).map(v=>v);
+  const ll=Math.hypot(...lightDir);
+  const lightCol=mix3(sunCol.map(v=>v*1.12),[0.30,0.40,0.66],useMoon);
+  const ambSky=mix3([0.10,0.11,0.20],mix3([0.34,0.30,0.34],[0.42,0.48,0.58],day),golden);
+  const ambGround=mix3([0.06,0.06,0.10],mix3([0.30,0.22,0.16],[0.33,0.29,0.24],day),golden);
+  return {
+    sunDir:lightDir.map(v=>v/ll), sunCol:lightCol,
+    skySunDir:sunDir, skySunCol:mix3(sunCol,[0.8,0.85,1.0],useMoon*0.8),
+    top,hor,ambSky,ambGround,
+    fogCol:mix3(hor,top,0.18),
+    rim:mix3([0.25,0.3,0.55],[1.0,0.8,0.5],golden),
+    night
+  };
+}
+
+/* ---------- 渲染 ---------- */
+let W=1,H=1,aspect=1;
+function resize(){
+  const pr=Math.min(window.devicePixelRatio||1, state.quality);
+  W=Math.max(1,Math.round(canvas.clientWidth*pr));
+  H=Math.max(1,Math.round(canvas.clientHeight*pr));
+  if(canvas.width!==W||canvas.height!==H){ canvas.width=W; canvas.height=H; }
+  aspect=W/H;
+}
+window.addEventListener("resize",resize);
+
+const FOV=0.72;
+let fpsEMA=60, fpsTimer=0;
+let prevT=performance.now()/1000;
+let contextLost=false;
+canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost=true;});
+canvas.addEventListener("webglcontextrestored",()=>{location.reload();});
+
+function draw(now, manual){
+  const t=now/1000;
+  let dt=Math.min(0.05,t-prevT); prevT=t;
+  if(contextLost){ requestAnimationFrame(draw); return; }
+  resize();
+
+  /* 相机阻尼 */
+  if(state.auto && !drag.active && t-cam.lastInput>2.5) cam.gYaw+=state.speed*dt;
+  const k=1-Math.exp(-dt*7.5);
+  cam.yaw+=(cam.gYaw-cam.yaw)*k;
+  cam.pitch+=(cam.gPitch-cam.pitch)*k;
+  cam.dist+=(cam.gDist-cam.dist)*k;
+  const cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+  const eye=[
+    cam.target[0]+cam.dist*cp*Math.sin(cam.yaw),
+    cam.target[1]+cam.dist*sp,
+    cam.target[2]+cam.dist*cp*Math.cos(cam.yaw)
+  ];
+  const vp=mMul(mPerspective(FOV,aspect,0.5,600), mLookAt(eye,cam.target,[0,1,0]));
+  const sky=skyState(state.time);
+  const fogDensity=state.fog*0.0034;
+
+  gl.viewport(0,0,W,H);
+  gl.disable(gl.DEPTH_TEST);
+  gl.depthMask(false);
+  /* 天空 */
+  gl.useProgram(progSky);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufSky);
+  gl.enableVertexAttribArray(skyA);
+  gl.vertexAttribPointer(skyA,2,gl.FLOAT,false,0,0);
+  let fwd=[cam.target[0]-eye[0],cam.target[1]-eye[1],cam.target[2]-eye[2]];
+  const fl=Math.hypot(...fwd); fwd=fwd.map(v=>v/fl);
+  let right=[-fwd[2],0,fwd[0]]; const rl=Math.hypot(...right)||1; right=right.map(v=>v/rl);
+  const up=[right[1]*fwd[2]-right[2]*fwd[1], right[2]*fwd[0]-right[0]*fwd[2], right[0]*fwd[1]-right[1]*fwd[0]];
+  gl.uniform3fv(su.uTop,sky.top); gl.uniform3fv(su.uHorizon,sky.hor);
+  gl.uniform3fv(su.uSunDir,sky.skySunDir); gl.uniform3fv(su.uSunCol,sky.skySunCol);
+  gl.uniform3fv(su.uRight,right); gl.uniform3fv(su.uUp,up); gl.uniform3fv(su.uFwd,fwd);
+  gl.uniform1f(su.uAspect,aspect); gl.uniform1f(su.uTanF,Math.tan(FOV/2));
+  gl.uniform1f(su.uNight,sky.night); gl.uniform1f(su.uTime,t);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.disableVertexAttribArray(skyA);
+
+  /* 宫殿 */
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(progMain);
+  gl.bindBuffer(gl.ARRAY_BUFFER,bufMain);
+  const B=STRIDE*4;
+  gl.enableVertexAttribArray(ma.pos); gl.vertexAttribPointer(ma.pos,3,gl.FLOAT,false,B,0);
+  gl.enableVertexAttribArray(ma.nor); gl.vertexAttribPointer(ma.nor,3,gl.FLOAT,false,B,12);
+  gl.enableVertexAttribArray(ma.col); gl.vertexAttribPointer(ma.col,3,gl.FLOAT,false,B,24);
+  gl.enableVertexAttribArray(ma.mat); gl.vertexAttribPointer(ma.mat,2,gl.FLOAT,false,B,36);
+  gl.enableVertexAttribArray(ma.bary);gl.vertexAttribPointer(ma.bary,3,gl.FLOAT,false,B,44);
+  gl.uniformMatrix4fv(mu.uVP,false,vp);
+  gl.uniform3fv(mu.uSunDir,sky.sunDir); gl.uniform3fv(mu.uSunCol,sky.sunCol);
+  gl.uniform3fv(mu.uAmbSky,sky.ambSky); gl.uniform3fv(mu.uAmbGround,sky.ambGround);
+  gl.uniform3fv(mu.uFogCol,sky.fogCol); gl.uniform3fv(mu.uEye,eye);
+  gl.uniform3fv(mu.uRimCol,sky.rim);
+  gl.uniform1f(mu.uFog,fogDensity); gl.uniform1f(mu.uNight,sky.night);
+  gl.uniform1f(mu.uWire,state.wire?1:0); gl.uniform1f(mu.uLight,state.light);
+  gl.drawArrays(gl.TRIANGLES,0,vertCount);
+  [ma.pos,ma.nor,ma.col,ma.mat,ma.bary].forEach(a=>gl.disableVertexAttribArray(a));
+
+  /* 金尘 */
+  if(state.dust>0){
+    gl.useProgram(progDust);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE,gl.ONE);
+    gl.depthMask(false);
+    gl.bindBuffer(gl.ARRAY_BUFFER,bufDust);
+    gl.enableVertexAttribArray(dustA.pos); gl.vertexAttribPointer(dustA.pos,3,gl.FLOAT,false,16,0);
+    gl.enableVertexAttribArray(dustA.seed); gl.vertexAttribPointer(dustA.seed,1,gl.FLOAT,false,16,12);
+    gl.uniformMatrix4fv(du.uVP,false,vp);
+    gl.uniform1f(du.uTime,t); gl.uniform3fv(du.uEye,eye);
+    gl.uniform3fv(du.uCol, mix3([1.0,0.82,0.45],[1.0,0.62,0.35],sky.night));
+    gl.uniform1f(du.uNight,sky.night);
+    gl.drawArrays(gl.POINTS,0,state.dust);
+    gl.disableVertexAttribArray(dustA.pos); gl.disableVertexAttribArray(dustA.seed);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+  }
+
+  /* 罗盘 */
+  rose.style.transform="rotate("+(cam.yaw*180/Math.PI)+"deg)";
+
+  /* FPS */
+  fpsEMA=lerp(fpsEMA,1/Math.max(dt,1e-4),0.06);
+  fpsTimer+=dt;
+  if(fpsTimer>0.5){ fpsTimer=0; statFps.textContent=Math.round(fpsEMA)+" FPS"; }
+  if(!manual) requestAnimationFrame(draw);
+}
+
+/* ---------- 交互：拖动 / 缩放 ---------- */
+const drag={active:false,pts:new Map(),pinch:0};
+canvas.addEventListener("pointerdown",e=>{
+  canvas.setPointerCapture(e.pointerId);
+  drag.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  drag.active=true; canvas.classList.add("dragging");
+  cam.lastInput=performance.now()/1000;
+  if(drag.pts.size===2){
+    const p=[...drag.pts.values()];
+    drag.pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+  }
+  ensureAudio();
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!drag.pts.has(e.pointerId)) return;
+  const prev=drag.pts.get(e.pointerId);
+  const dx=e.clientX-prev.x, dy=e.clientY-prev.y;
+  drag.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  cam.lastInput=performance.now()/1000;
+  if(drag.pts.size===1){
+    cam.gYaw-=dx*0.0052;
+    cam.gPitch=clamp(cam.gPitch+dy*0.0042,0.06,1.32);
+  }else if(drag.pts.size===2){
+    const p=[...drag.pts.values()];
+    const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    if(drag.pinch>0) cam.gDist=clamp(cam.gDist*drag.pinch/d,26,170);
+    drag.pinch=d;
+  }
+});
+function endPointer(e){
+  drag.pts.delete(e.pointerId);
+  if(drag.pts.size===0){ drag.active=false; canvas.classList.remove("dragging"); }
+  drag.pinch=0;
+}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("wheel",e=>{
+  e.preventDefault();
+  cam.gDist=clamp(cam.gDist*Math.exp(e.deltaY*0.0011),26,170);
+  cam.lastInput=performance.now()/1000;
+},{passive:false});
+canvas.addEventListener("dblclick",()=>{ resetView(); toast("视角已复位"); });
+
+/* ---------- 音律：风声 + 远钟（WebAudio 合成，无外部音频） ---------- */
+let AC=null, master=null, bellTimer=null;
+function ensureAudio(){
+  if(!state.sound||AC) { if(AC&&AC.state==="suspended") AC.resume(); return; }
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain(); master.gain.value=0.9; master.connect(AC.destination);
+    /* 风：循环噪声 + 带通 + 缓慢起伏 */
+    const len=AC.sampleRate*3, buf=AC.createBuffer(1,len,AC.sampleRate);
+    const ch=buf.getChannelData(0);
+    let last=0;
+    for(let i=0;i<len;i++){ const w=Math.random()*2-1; last=last*0.97+w*0.03; ch[i]=last*3.2; }
+    const src=AC.createBufferSource(); src.buffer=buf; src.loop=true;
+    const bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=380; bp.Q.value=0.6;
+    const wg=AC.createGain(); wg.gain.value=0.045;
+    const lfo=AC.createOscillator(); lfo.frequency.value=0.07;
+    const lfoG=AC.createGain(); lfoG.gain.value=0.025;
+    lfo.connect(lfoG); lfoG.connect(wg.gain);
+    src.connect(bp); bp.connect(wg); wg.connect(master);
+    src.start(); lfo.start();
+    scheduleBell();
+  }catch(err){ AC=null; }
+}
+function scheduleBell(){
+  if(bellTimer) clearTimeout(bellTimer);
+  bellTimer=setTimeout(()=>{
+    if(AC&&state.sound) ringBell();
+    scheduleBell();
+  }, 12000+Math.random()*14000);
+}
+function ringBell(){
+  const t0=AC.currentTime;
+  const partials=[[1,0.10,5.5],[2.02,0.05,3.6],[2.96,0.032,2.6],[4.16,0.018,1.8]];
+  for(const [ratio,g,dur] of partials){
+    const o=AC.createOscillator(); o.type="sine"; o.frequency.value=164.8*ratio;
+    const og=AC.createGain();
+    og.gain.setValueAtTime(0,t0);
+    og.gain.linearRampToValueAtTime(g,t0+0.012);
+    og.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(og); og.connect(master);
+    o.start(t0); o.stop(t0+dur+0.1);
+  }
+}
+
+/* ---------- UI 绑定 ---------- */
+const $=id=>document.getElementById(id);
+const rose=$("rose"), statFps=$("statFps");
+let toastTimer=null;
+function toast(msg){
+  const el=$("toast"); el.textContent=msg; el.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),2200);
+}
+function fmtTime(v){
+  const h=Math.floor(v)%24, m=Math.round((v-Math.floor(v))*60);
+  return String(h).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+}
+let rebuildQueued=false;
+function queueRebuild(){
+  if(rebuildQueued) return;
+  rebuildQueued=true;
+  requestAnimationFrame(()=>{
+    rebuildQueued=false;
+    curLift=state.lift; curPalette=state.palette;
+    buildPalace(); upload();
+  });
+}
+function bindRange(id,out,key,fmt,after){
+  const el=$(id), o=$(out);
+  el.addEventListener("input",()=>{
+    state[key]=parseFloat(el.value);
+    o.textContent=fmt(state[key]);
+    if(after) after();
+  });
+}
+bindRange("cTime","oTime","time",fmtTime);
+bindRange("cLight","oLight","light",v=>v.toFixed(2));
+bindRange("cFog","oFog","fog",v=>v.toFixed(2));
+bindRange("cDust","oDust","dust",v=>String(Math.round(v)));
+bindRange("cLift","oLift","lift",v=>v.toFixed(2),queueRebuild);
+bindRange("cSpeed","oSpeed","speed",v=>v.toFixed(2));
+$("cPalette").addEventListener("change",e=>{ state.palette=e.target.value; queueRebuild(); });
+$("cWire").addEventListener("change",e=>{
+  state.wire=e.target.checked;
+  if(state.wire&&!extDeriv) toast("此设备不支持线描细节，已降级显示");
+});
+$("cAuto").addEventListener("change",e=>{ state.auto=e.target.checked; });
+$("cQuality").addEventListener("change",e=>{ state.quality=parseFloat(e.target.value); resize(); });
+$("btnSound").addEventListener("click",()=>{
+  state.sound=!state.sound;
+  $("btnSound").classList.toggle("on",state.sound);
+  $("soundLabel").textContent=state.sound?"音律 · 开":"音律 · 关";
+  if(state.sound){ ensureAudio(); if(master) master.gain.setTargetAtTime(0.9,AC.currentTime,0.2); }
+  else if(master) master.gain.setTargetAtTime(0,AC.currentTime,0.15);
+});
+function resetView(){
+  cam.gYaw=DEF_CAM.yaw; cam.gPitch=DEF_CAM.pitch; cam.gDist=DEF_CAM.dist;
+  cam.lastInput=performance.now()/1000;
+}
+$("btnReset").addEventListener("click",()=>{ resetView(); toast("视角已复位"); });
+$("btnRandom").addEventListener("click",()=>{
+  const r=Math.random;
+  state.time=Math.round(r()*24*20)/20;
+  state.fog=Math.round((0.1+r()*0.55)*100)/100;
+  state.lift=Math.round((0.7+r()*1.7)*20)/20;
+  state.dust=Math.round(r()*60)*10;
+  const pals=["gold","green","ink"];
+  state.palette=pals[Math.floor(r()*3)];
+  $("cTime").value=state.time; $("oTime").textContent=fmtTime(state.time);
+  $("cFog").value=state.fog; $("oFog").textContent=state.fog.toFixed(2);
+  $("cLift").value=state.lift; $("oLift").textContent=state.lift.toFixed(2);
+  $("cDust").value=state.dust; $("oDust").textContent=String(state.dust);
+  $("cPalette").value=state.palette;
+  queueRebuild();
+  toast("意境已更 · "+fmtTime(state.time));
+});
+$("btnShot").addEventListener("click",()=>{
+  /* 立即重绘一帧后同步取像素，无需 preserveDrawingBuffer */
+  draw(performance.now(), true);
+  const url=canvas.toDataURL("image/png");
+  const a=document.createElement("a");
+  a.href=url; a.download="奉天殿·"+fmtTime(state.time).replace(":","")+".png";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("画卷已保存");
+});
+
+/* ---------- 启动 ---------- */
+buildPalace(); upload(); resize();
+requestAnimationFrame(draw);
+setTimeout(()=>{ $("veil").classList.add("gone"); setTimeout(()=>$("veil").remove(),900); },350);
+</script>
+</body>
+</html>
