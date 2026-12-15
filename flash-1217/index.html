@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="description" content="用原生 WebGL2 实时营造的明代宫殿——奉天殿。拖动鼠标环顾三重须弥座、重檐庑殿顶与金瓦朱垣。">
+  <title>奉天殿 · 明代宫阙</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="scene" role="img" tabindex="0" aria-label="三维明代宫殿奉天殿：三重汉白玉须弥座上的重檐庑殿顶大殿，黄琉璃瓦、朱红檐柱、丹陛石雕与庭院铜鼎。可拖动旋转视角。"></canvas>
+
+  <div class="overlay vignette" aria-hidden="true"></div>
+  <div class="overlay top-shade" aria-hidden="true"></div>
+  <div class="overlay bottom-shade" aria-hidden="true"></div>
+
+  <header class="brand ui">
+    <div class="seal" aria-hidden="true">
+      <span class="seal-char">明</span>
+      <span class="seal-line"></span>
+      <span class="seal-sub">宫阙</span>
+    </div>
+    <div class="titles">
+      <div class="eyebrow">MING IMPERIAL PALACE&nbsp;&nbsp;·&nbsp;&nbsp;REALTIME WEBGL</div>
+      <h1>奉天殿</h1>
+      <p class="subtitle">重檐庑殿&nbsp;&nbsp;·&nbsp;&nbsp;金瓦朱垣&nbsp;&nbsp;·&nbsp;&nbsp;丹陛云龙</p>
+    </div>
+  </header>
+
+  <nav class="toolbar ui" aria-label="视角控制">
+    <button id="autoBtn" class="btn" type="button" aria-pressed="false" title="自动巡游（空格）">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 12a8 8 0 1 1-2.4-5.7"></path>
+        <path d="M20 4.5V9h-4.5"></path>
+        <path d="M10.2 9.6l4.9 2.4-4.9 2.4z" fill="currentColor" stroke="none"></path>
+      </svg>
+      <span class="btn-label">自动巡游</span>
+    </button>
+    <button id="resetBtn" class="btn" type="button" title="重置视角（R）">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"></path>
+        <path d="M4 4.5V9h4.5"></path>
+        <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+      </svg>
+      <span class="btn-label">重置视角</span>
+    </button>
+  </nav>
+
+  <aside class="compass ui" aria-label="方位罗盘">
+    <div class="compass-mark" aria-hidden="true"></div>
+    <div id="compassDial" class="compass-rose" aria-hidden="true">
+      <span class="c-n">北</span>
+      <span class="c-e">东</span>
+      <span class="c-s">南</span>
+      <span class="c-w">西</span>
+    </div>
+    <span class="compass-center" aria-hidden="true"></span>
+  </aside>
+
+  <footer class="hint ui" id="hint">
+    <div class="hint-main">
+      <svg class="hint-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="6.5" y="3.5" width="11" height="17" rx="5.5"></rect>
+        <path d="M12 7v4"></path>
+      </svg>
+      <span class="desktop-hint">拖动旋转&nbsp;&nbsp;·&nbsp;&nbsp;滚轮缩放&nbsp;&nbsp;·&nbsp;&nbsp;右键平移&nbsp;&nbsp;·&nbsp;&nbsp;双击复位</span>
+      <span class="touch-hint">单指拖动旋转&nbsp;&nbsp;·&nbsp;&nbsp;双指缩放</span>
+    </div>
+    <div class="hint-sub">纯原生 WebGL2 实时渲染&nbsp;&nbsp;·&nbsp;&nbsp;程序化材质&nbsp;&nbsp;·&nbsp;&nbsp;无外部依赖</div>
+  </footer>
+
+  <div id="loading" class="loading" role="status" aria-live="polite">
+    <div class="loading-inner">
+      <div class="loading-seal" aria-hidden="true">明</div>
+      <div class="loading-title">奉天殿</div>
+      <div class="loading-sub">正在营造宫阙</div>
+      <div class="loading-bar" aria-hidden="true"><span></span></div>
+      <div class="loading-steps" aria-hidden="true">斗拱&nbsp;&nbsp;·&nbsp;&nbsp;飞檐&nbsp;&nbsp;·&nbsp;&nbsp;金瓦&nbsp;&nbsp;·&nbsp;&nbsp;丹陛</div>
+    </div>
+  </div>
+
+  <div id="fallback" class="fallback" role="alert">
+    <div class="fallback-card">
+      <div class="fallback-seal" aria-hidden="true">阙</div>
+      <h2>无法绘制三维宫阙</h2>
+      <p>此页面需要浏览器支持 WebGL 2 并开启硬件加速。请尝试较新版本的 Chrome、Edge、Safari 或 Firefox。</p>
+      <code id="errorDetail"></code>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="fallback show"><div class="fallback-card"><h2>需要启用 JavaScript</h2><p>奉天殿由原生 JavaScript 与 WebGL2 实时生成，请启用 JavaScript 后重新打开本页面。</p></div></div>
+  </noscript>
+
+  <script src="js/math.js"></script>
+  <script src="js/geometry.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/scene-extras.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

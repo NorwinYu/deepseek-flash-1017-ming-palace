@@ -17,18 +17,18 @@
 
 这是对明代官式建筑的风格化演绎，并非测绘级或考古级复原。
 
-## 五版对比
+## 六版对比
 
-同一道题目的五次生成：根目录是线上的 DeepSeek Flash 1017，`local/` 是本地 Maya 服务的 DeepSeek V4.1 Flash，`fable/` 是 Fable 5.2 从零写的新单文件，`minimax-m4/` 与 `qwen4-max/` 是另外两个模型各自的单文件实现。
+同一道题目的六次生成：根目录是线上的 DeepSeek Flash 1017，`local/` 是本地 Maya 服务的 DeepSeek V4.1 Flash，`fable/` 是 Fable 5.2 从零写的新单文件，`minimax-m4/` 与 `qwen4-max/` 是另外两个模型各自的单文件实现，`flash-1217/` 是 DeepSeek Flash 1217 的多文件版本。
 
-| | 本版（根目录） | 本地版（`local/`） | Fable 版（`fable/`） | MiniMax M4（`minimax-m4/`） | Qwen4-Max（`qwen4-max/`） |
-|---|---|---|---|---|---|
-| 模型 | DeepSeek Flash 1017 | DeepSeek V4.1 Flash（maya） | Fable 5.2 | MiniMax M4 | Qwen4-Max |
-| 日期 | 2026-11-13 | 2026-11-06 | 2026-11-17 | 2026-12-03 | 2026-11-29 |
-| 体积 | 85,402 字节 | 91,195 字节 | 47,439 字节 | 55,293 字节 | 57,820 字节 |
-| 在线 | [本版](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/) | [local/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/local/) | [fable/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/fable/) | [minimax-m4/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/minimax-m4/) | [qwen4-max/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/qwen4-max/) |
+| | 本版（根目录） | 本地版（`local/`） | Fable 版（`fable/`） | MiniMax M4（`minimax-m4/`） | Qwen4-Max（`qwen4-max/`） | 1217（`flash-1217/`） |
+|---|---|---|---|---|---|---|
+| 模型 | DeepSeek Flash 1017 | DeepSeek V4.1 Flash（maya） | Fable 5.2 | MiniMax M4 | Qwen4-Max | DeepSeek Flash 1217 |
+| 日期 | 2026-11-13 | 2026-11-06 | 2026-11-17 | 2026-12-03 | 2026-11-29 | 2026-12-14 |
+| 体积 | 85,402 字节 | 91,195 字节 | 47,439 字节 | 55,293 字节 | 57,820 字节 | 192,216 字节 · 8 个文件 |
+| 在线 | [本版](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/) | [local/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/local/) | [fable/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/fable/) | [minimax-m4/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/minimax-m4/) | [qwen4-max/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/qwen4-max/) | [flash-1217/](https://norwinyu.github.io/deepseek-flash-1017-ming-palace/flash-1217/) |
 
-版式上：MiniMax M4 是晴天庭院、两座殿宇、无面板；Qwen4-Max 带「营造司」实时面板（时辰、光照、雾、檐角起翘、瓦色、线描、自动环游），并显示顶点数与帧率。
+版式上：MiniMax M4 是晴天庭院、两座殿宇、无面板；Qwen4-Max 带「营造司」实时面板（时辰、光照、雾、檐角起翘、瓦色、线描、自动环游），并显示顶点数与帧率；1217 版是唯一一个多文件版本（`index.html` + `style.css` + 6 个 ES 脚本），手写 WebGL 2，约 43 万三角面、27 次绘制调用，带自动巡游、四向截图机位参数与窄屏自适应。
 
 并排拖动对比：[中文](https://norwinyu.github.io/blog/two-taihe-halls.html) · [English](https://norwinyu.github.io/en/blog/two-taihe-halls.html)
 
@@ -114,6 +114,7 @@ python3 -m http.server 8000
 ├── fable/              # Fable 5.2
 ├── minimax-m4/         # MiniMax M4
 ├── qwen4-max/          # Qwen4-Max
+├── flash-1217/         # DeepSeek Flash 1217（多文件）
 ├── preview.png         # 场景预览图
 ├── favicon.svg         # 站点图标
 ├── README.md
